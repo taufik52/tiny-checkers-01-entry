@@ -3,9 +3,9 @@ U=os.environ.get('MAKEFUN_ENV_URL','http://127.0.0.1:18081')
 def C(p,b):
  q=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={'Content-Type':'application/json'})
  with urllib.request.urlopen(q,timeout=60) as r:return json.load(r)
-NB=[]
+NB=[];PB=[];PW=[];PK=[]
 for i in range(32):
- r=i//4;f=i%4*2+(r&1);L=[]
+ r=i//4;f=i%4*2+(r&1);L=[];c=4 if 2<=f<=5 else-2;PB.append(5*r+c+(8 if r==0 else 0));PW.append(5*(7-r)+c+(8 if r==7 else 0));PK.append((12-abs(2*f-7)-abs(2*r-7))//2)
  for a in(-1,1):
   for d in(-1,1):
    x=f+a;y=r+d
@@ -16,10 +16,12 @@ for i in range(32):
  NB.append(L)
 NM=[chr(97+i%4*2+(i//4&1))+str(i//4+1)for i in range(32)]
 M={'.':0,'b':1,'B':2,'w':-1,'W':-2}
-BUD=16000
+BUD=22000
+KV=150
 TT={}
 N=0
 BM=None
+BS=-99999
 class X(Exception):pass
 def J(b,s,v,p,c,o):
  f=0
@@ -57,9 +59,11 @@ def E(b):
  s=0;n=0
  for i,v in enumerate(b):
   if v:
-   n+=1;r=i//4;f=i%4*2+(r&1)
-   if v>0:s+=130+(12-abs(2*f-7)-abs(2*r-7))//2 if v==2 else 100+5*r+(4 if 2<=f<=5 else-2)+(8 if r==0 else 0)
-   else:s-=130+(12-abs(2*f-7)-abs(2*r-7))//2 if v==-2 else 100+5*(7-r)+(4 if 2<=f<=5 else-2)+(8 if r==7 else 0)
+   n+=1
+   if v==1:s+=100+PB[i]
+   elif v==2:s+=KV+PK[i]
+   elif v==-1:s-=100+PW[i]
+   else:s-=KV+PK[i]
  return s+s*max(0,24-n)//32
 def K(b,m,t):
  p,c=m;z=0
@@ -69,7 +73,7 @@ def K(b,m,t):
  if v==1 and p[-1]>=28 or v==-1 and p[-1]<4:z+=1
  return-z
 def S(b,sd,d,al,be,nc,pl):
- global N,BM
+ global N,BM,BS
  N+=1
  if N>BUD:raise X
  if nc>=40:return 0
@@ -80,22 +84,28 @@ def S(b,sd,d,al,be,nc,pl):
   if e[2]==2 and e[1]<=al:return e[1]
  ms=G(b,sd)
  if not ms:return-10000+pl
- if d<=0 and not ms[0][1]:return E(b)*sd
+ if d<=0 and not ms[0][1]:
+  z=E(b)*sd;return z+(-nc//4 if z>0 else nc//4)
  ms.sort(key=lambda m:K(b,m,e[3] if e else None))
- a0=al;bv=-99999;bm=None
+ a0=al;bv=-99999;bm=None;cs=-99999;cb=None
  for m in ms:
   u=A(b,m);v=-S(b,-sd,d-1,-be,-al,0 if m[1] else nc+1,pl+1);V(b,m,u)
   if v>bv:bv=v;bm=m
   if v>al:al=v
+  if pl==0:
+   if v>cs:cs=v;cb=m
+   if cs>=BS:BM,BS=cb,cs
   if al>=be:break
- if pl==0:BM=bm
+ if pl==0 and cb is not None:BM,BS=cb,cs
  if d>0 and len(TT)<250000:TT[k]=(d,bv,2 if bv<=a0 else 1 if bv>=be else 0,bm)
  return bv
 def R(b,sd,nc):
- global N,BM
+ global N,BM,BS
  ms=G(b,sd)
  if len(ms)==1:return ms[0]
- N=0;TT.clear();BM=ms[0];d=1
+ N=0
+ if len(TT)>150000:TT.clear()
+ BM=ms[0];BS=-99999;d=1
  while N<BUD:
   try:S(b,sd,d,-99999,99999,nc,0)
   except X:break
